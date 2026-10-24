@@ -3,14 +3,13 @@ import { StyleSheet } from "react-native";
 const styles = StyleSheet.create({
   container: {
     flex: 1,
-  },
-  content: {
     padding: 20,
-    paddingBottom: 40,
     gap: 16,
   },
-  field: {
-    gap: 8,
+  heading: {
+    fontSize: 24,
+    fontWeight: "700",
+    color: "#111827",
   },
   input: {
     minHeight: 48,
@@ -22,9 +21,31 @@ const styles = StyleSheet.create({
     color: "#111827",
     backgroundColor: "#FFFFFF",
   },
-  multiline: {
+  description: {
     minHeight: 100,
     textAlignVertical: "top",
+  },
+  secondaryButton: {
+    minHeight: 48,
+    alignItems: "center",
+    justifyContent: "center",
+    borderWidth: 1,
+    borderColor: "#0B6B43",
+    borderRadius: 10,
+    paddingHorizontal: 16,
+    paddingVertical: 12,
+  },
+  secondaryButtonText: {
+    color: "#0B6B43",
+    fontWeight: "600",
+  },
+  fileName: {
+    color: "#374151",
+    fontSize: 14,
+  },
+  error: {
+    color: "#B91C1C",
+    fontSize: 14,
   },
   button: {
     minHeight: 48,
@@ -34,12 +55,6 @@ const styles = StyleSheet.create({
     borderRadius: 10,
     paddingHorizontal: 16,
     paddingVertical: 12,
-  },
-  buttonPressed: {
-    opacity: 0.85,
-  },
-  buttonDisabled: {
-    opacity: 0.6,
   },
   buttonText: {
     color: "#FFFFFF",

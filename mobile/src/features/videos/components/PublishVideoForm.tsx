@@ -1,15 +1,15 @@
 import { useState } from "react";
+import * as DocumentPicker from "expo-document-picker";
 import {
   ActivityIndicator,
   Pressable,
-  ScrollView,
+  Text,
   TextInput,
   View,
 } from "react-native";
 
-import { ThemedText } from "../../../components/themed-text";
-import { publishVideo } from "../services/publish-video";
-import type { PublishVideoPayload } from "../types/publish";
+import { uploadVideo } from "../services/upload-video";
+import type { UploadVideoInput } from "../services/upload-video";
 import styles from "./PublishVideoForm.styles";
 
 type PublishVideoFormProps = {
@@ -21,42 +21,68 @@ export default function PublishVideoForm({
 }: PublishVideoFormProps) {
   const [title, setTitle] = useState("");
   const [description, setDescription] = useState("");
-  const [videoUrl, setVideoUrl] = useState("");
-  const [thumbnailUrl, setThumbnailUrl] = useState("");
+  const [selectedFile, setSelectedFile] = useState<UploadVideoInput | null>(
+    null,
+  );
   const [loading, setLoading] = useState(false);
-  const [message, setMessage] = useState("");
+  const [error, setError] = useState<string | null>(null);
+
+  async function handlePickVideo() {
+    setError(null);
+
+    try {
+      const result = await DocumentPicker.getDocumentAsync({
+        type: ["video/mp4", "video/webm", "video/quicktime"],
+        copyToCacheDirectory: true,
+        multiple: false,
+      });
+
+      if (result.canceled) return;
+
+      const file = result.assets[0];
+
+      if (file.size !== undefined && file.size > 100 * 1024 * 1024) {
+        setError("Choose a video that is 100 MB or smaller.");
+        return;
+      }
+
+      setSelectedFile({
+        title: "",
+        description: "",
+        uri: file.uri,
+        name: file.name,
+        mimeType: file.mimeType ?? "video/mp4",
+        file: file.file ?? null,
+      });
+    } catch {
+      setError("Could not open the file picker. Please try again.");
+    }
+  }
 
   async function handlePublish() {
-    if (!title.trim() || !videoUrl.trim()) {
-      setMessage("Title and video URL are required.");
+    if (!title.trim()) {
+      setError("Enter a title for your video.");
       return;
     }
 
-    const payload: PublishVideoPayload = {
-      title: title.trim(),
-      video_url: videoUrl.trim(),
-      ...(description.trim()
-        ? { description: description.trim() }
-        : {}),
-      ...(thumbnailUrl.trim()
-        ? { thumbnail_url: thumbnailUrl.trim() }
-        : {}),
-    };
+    if (!selectedFile) {
+      setError("Choose a video file before publishing.");
+      return;
+    }
 
     setLoading(true);
-    setMessage("");
+    setError(null);
 
     try {
-      await publishVideo(payload);
-      setTitle("");
-      setDescription("");
-      setVideoUrl("");
-      setThumbnailUrl("");
-      setMessage("Video published successfully.");
+      await uploadVideo({
+        ...selectedFile,
+        title,
+        description,
+      });
       onPublished();
-    } catch (error) {
-      setMessage(
-        error instanceof Error ? error.message : "Could not publish video.",
+    } catch (err) {
+      setError(
+        err instanceof Error ? err.message : "Could not upload your video.",
       );
     } finally {
       setLoading(false);
@@ -64,83 +90,55 @@ export default function PublishVideoForm({
   }
 
   return (
-    <ScrollView
-      style={styles.container}
-      contentContainerStyle={styles.content}
-      keyboardShouldPersistTaps="handled"
-    >
-      <ThemedText type="title">Publish a video</ThemedText>
-      <ThemedText themeColor="textSecondary">
-        Share a video with the RawReel community.
-      </ThemedText>
+    <View style={styles.container}>
+      <Text style={styles.heading}>Publish a video</Text>
 
-      <View style={styles.field}>
-        <ThemedText>Title *</ThemedText>
-        <TextInput
-          value={title}
-          onChangeText={setTitle}
-          placeholder="Give your video a title"
-          maxLength={150}
-          style={styles.input}
-        />
-      </View>
+      <TextInput
+        style={styles.input}
+        placeholder="Video title"
+        value={title}
+        onChangeText={setTitle}
+        maxLength={150}
+        editable={!loading}
+      />
 
-      <View style={styles.field}>
-        <ThemedText>Video URL *</ThemedText>
-        <TextInput
-          value={videoUrl}
-          onChangeText={setVideoUrl}
-          placeholder="https://example.com/video.mp4"
-          autoCapitalize="none"
-          keyboardType="url"
-          style={styles.input}
-        />
-      </View>
-
-      <View style={styles.field}>
-        <ThemedText>Description</ThemedText>
-        <TextInput
-          value={description}
-          onChangeText={setDescription}
-          placeholder="Tell viewers about your video"
-          multiline
-          maxLength={5000}
-          style={[styles.input, styles.multiline]}
-        />
-      </View>
-
-      <View style={styles.field}>
-        <ThemedText>Thumbnail URL (optional)</ThemedText>
-        <TextInput
-          value={thumbnailUrl}
-          onChangeText={setThumbnailUrl}
-          placeholder="https://example.com/thumbnail.jpg"
-          autoCapitalize="none"
-          keyboardType="url"
-          style={styles.input}
-        />
-      </View>
-
-      {message ? (
-        <ThemedText>{message}</ThemedText>
-      ) : null}
+      <TextInput
+        style={[styles.input, styles.description]}
+        placeholder="Description (optional)"
+        value={description}
+        onChangeText={setDescription}
+        multiline
+        maxLength={5000}
+        editable={!loading}
+      />
 
       <Pressable
-        accessibilityRole="button"
+        style={styles.secondaryButton}
+        onPress={handlePickVideo}
         disabled={loading}
-        onPress={() => void handlePublish()}
-        style={({ pressed }) => [
-          styles.button,
-          pressed && styles.buttonPressed,
-          loading && styles.buttonDisabled,
-        ]}
+      >
+        <Text style={styles.secondaryButtonText}>
+          {selectedFile ? "Choose another video" : "Choose video file"}
+        </Text>
+      </Pressable>
+
+      {selectedFile ? (
+        <Text style={styles.fileName}>Selected: {selectedFile.name}</Text>
+      ) : null}
+
+      {error ? <Text style={styles.error}>{error}</Text> : null}
+
+      <Pressable
+        style={styles.button}
+        onPress={handlePublish}
+        disabled={loading}
       >
         {loading ? (
           <ActivityIndicator color="#FFFFFF" />
         ) : (
-          <ThemedText style={styles.buttonText}>Publish video</ThemedText>
+          <Text style={styles.buttonText}>Upload and publish</Text>
         )}
       </Pressable>
-    </ScrollView>
+    </View>
   );
 }
