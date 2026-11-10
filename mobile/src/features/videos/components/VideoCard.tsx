@@ -1,4 +1,5 @@
-import { View } from "react-native";
+
+import { Image, View } from "react-native";
 
 import { ThemedText } from "../../../components/themed-text";
 import { API_URL } from "../../../services/api";
@@ -18,21 +19,72 @@ function resolveVideoUrl(uri: string): string {
   const apiOrigin = API_URL.replace(/\/api\/?$/, "");
   return `${apiOrigin}${uri.startsWith("/") ? uri : `/${uri}`}`;
 }
-
+function formatUploadDate(date: string): string {
+  return new Date(date).toLocaleDateString("en-KE", {
+    day: "numeric",
+    month: "short",
+    year: "numeric",
+  });
+}
 export default function VideoCard({ video }: VideoCardProps) {
+  const avatarUrl = video.creator.avatar_url
+    ? resolveVideoUrl(video.creator.avatar_url)
+    : null;
+
   return (
     <View style={styles.card}>
       <VideoPlayer uri={resolveVideoUrl(video.video_url)} />
 
       <View style={styles.details}>
-        <ThemedText type="subtitle">{video.title}</ThemedText>
-
-        <ThemedText themeColor="textSecondary">
-          @{video.creator.username}
+        <ThemedText
+          type="subtitle"
+          style={{ color: "#111827", fontSize: 20 }}
+        >
+          {video.title}
         </ThemedText>
 
+        <View style={{ flexDirection: "row", alignItems: "center", gap: 10 }}>
+          {avatarUrl ? (
+            <Image
+              source={{ uri: avatarUrl }}
+              style={{
+                width: 42,
+                height: 42,
+                borderRadius: 21,
+              }}
+            />
+          ) : (
+            <View
+              style={{
+                width: 42,
+                height: 42,
+                borderRadius: 21,
+                backgroundColor: "#0B6B43",
+                alignItems: "center",
+                justifyContent: "center",
+              }}
+            >
+              <ThemedText style={{ color: "#FFFFFF", fontWeight: "700" }}>
+                {video.creator.display_name.charAt(0).toUpperCase()}
+              </ThemedText>
+            </View>
+          )}
+
+          <View style={{ flex: 1 }}>
+            <ThemedText style={{ color: "#0B6B43", fontWeight: "600" }}>
+              {video.creator.display_name}
+            </ThemedText>
+
+            <ThemedText style={{ color: "#6B7280", fontSize: 13 }}>
+              @{video.creator.username}
+            </ThemedText>
+          </View>
+        </View>
+<ThemedText style={{ color: "#9CA3AF", fontSize: 12 }}>
+  Posted on {formatUploadDate(video.created_at)}
+</ThemedText>
         {video.description ? (
-          <ThemedText numberOfLines={3}>
+          <ThemedText style={{ color: "#374151" }} numberOfLines={3}>
             {video.description}
           </ThemedText>
         ) : null}

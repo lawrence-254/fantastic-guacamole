@@ -16,11 +16,15 @@ router = APIRouter(prefix="/videos", tags=["Videos"])
 def read_video_feed(
     limit: int = Query(default=20, ge=1, le=50),
     offset: int = Query(default=0, ge=0),
+    search: str | None = Query(default=None, max_length=150),
     db: Session = Depends(get_db),
 ):
-    return get_video_feed(db, limit=limit, offset=offset)
-
-
+    return get_video_feed(
+        db,
+        limit=limit,
+        offset=offset,
+        search=search,
+    )
 @router.post(
     "",
     response_model=VideoCreatedResponse,

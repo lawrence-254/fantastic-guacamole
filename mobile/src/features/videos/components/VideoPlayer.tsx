@@ -20,7 +20,6 @@ export default function VideoPlayer({ uri }: VideoPlayerProps) {
         style={styles.video}
         nativeControls
         contentFit="contain"
-        allowsFullscreen
         allowsPictureInPicture
       />
     </View>

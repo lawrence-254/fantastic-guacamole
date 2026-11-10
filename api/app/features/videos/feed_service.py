@@ -1,8 +1,9 @@
 
-from sqlalchemy import func, select
+from sqlalchemy import func, or_, select
 from sqlalchemy.orm import Session, joinedload
 
 from app.models.video import Video
+from app.models.user import User
 from app.schemas.video import VideoFeedResponse
 from app.utils.memory_cache import video_feed_cache
 
@@ -11,21 +12,38 @@ def get_video_feed(
     db: Session,
     limit: int = 20,
     offset: int = 0,
+    search: str | None = None,
 ) -> dict:
-    cache_key = f"video-feed:{limit}:{offset}"
+    search_term = search.strip() if search else ""
+    cache_key = f"video-feed:{search_term}:{limit}:{offset}"
+
     cached = video_feed_cache.get(cache_key)
     if cached is not None:
         return cached
 
+    statement = select(Video).options(joinedload(Video.creator))
+    count_statement = select(func.count()).select_from(Video)
+
+    if search_term:
+        pattern = f"%{search_term}%"
+        filters = or_(
+            Video.title.ilike(pattern),
+            Video.description.ilike(pattern),
+            User.username.ilike(pattern),
+            User.display_name.ilike(pattern),
+        )
+        statement = statement.join(Video.creator).where(filters)
+        count_statement = count_statement.join(Video.creator).where(filters)
+
     statement = (
-        select(Video)
-        .options(joinedload(Video.creator))
+        statement
         .order_by(Video.created_at.desc(), Video.id.desc())
         .offset(offset)
         .limit(limit)
     )
+
     videos = db.scalars(statement).unique().all()
-    total = db.scalar(select(func.count()).select_from(Video)) or 0
+    total = db.scalar(count_statement) or 0
 
     response = VideoFeedResponse(
         items=[
