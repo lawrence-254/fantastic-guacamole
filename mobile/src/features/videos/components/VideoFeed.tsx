@@ -1,4 +1,4 @@
-import { useCallback, useState } from "react";
+import { useCallback,useRef, useState } from "react";
 import { useFocusEffect } from "expo-router";
 import {
   ActivityIndicator,
@@ -27,6 +27,13 @@ export default function VideoFeed({ searchTerm }: VideoFeedProps){
   const [refreshing, setRefreshing] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
+  const [activeVideoId, setActiveVideoId] = useState<number | null>(null);
+
+const viewabilityConfig = useRef({
+  itemVisiblePercentThreshold: 70,
+}).current;
+ 
+onViewing
   const loadVideos = useCallback(async (refresh = false) => {
     if (refresh) {
       setRefreshing(true);
@@ -90,7 +97,13 @@ export default function VideoFeed({ searchTerm }: VideoFeedProps){
     return () => clearTimeout(timeout);
   }, [loadVideos]),
 );
-
+useFocusEffect(
+  useCallback(() => {
+    return () => {
+      setActiveVideoId(null);
+    };
+  }, []),
+);
   if (loading && !refreshing) {
     return (
       <View style={styles.center}>
@@ -132,8 +145,11 @@ export default function VideoFeed({ searchTerm }: VideoFeedProps){
     )}
       <FlatList
         data={videos}
+        extraData={activeVideoId}
+  // viewabilityConfig={viewabilityConfig}
+  // onViewableItemsChanged={onViewableItemsChanged}
         keyExtractor={(item) => String(item.id)}
-        renderItem={({ item }) => <VideoCard video={item} />}
+        renderItem={({ item }) => <VideoCard video={item}  isActive={activeVideoId === item.id} onPlaybackStart={(videoId) => setActiveVideoId(videoId)}/>}
         onEndReached={() => void loadMoreVideos()}
         onEndReachedThreshold={0.5}
         contentContainerStyle={[
@@ -174,7 +190,17 @@ export default function VideoFeed({ searchTerm }: VideoFeedProps){
             >
               <ThemedText style={styles.retryText}>Load more videos</ThemedText>
             </Pressable>
-          ) : null
+          ) : videos.length > 0&&videos.length>=total?(
+            <ThemedText
+            style={{
+              color: "#6B7280",
+              textAlign: "center",
+              padding: 20,
+              fontSize: 13,
+            }}>
+              You have reached the end.
+            </ThemedText>
+          ) :null
         }
       />
     </View>

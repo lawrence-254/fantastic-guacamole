@@ -1,4 +1,4 @@
-
+import { memo } from "react";
 import { Image, View } from "react-native";
 
 import { ThemedText } from "../../../components/themed-text";
@@ -9,6 +9,8 @@ import styles from "./VideoCard.styles";
 
 type VideoCardProps = {
   video: Video;
+  isActive: boolean;
+  onPlaybackStart: (videoId: number) => void;
 };
 
 function resolveVideoUrl(uri: string): string {
@@ -26,14 +28,14 @@ function formatUploadDate(date: string): string {
     year: "numeric",
   });
 }
-export default function VideoCard({ video }: VideoCardProps) {
+function VideoCard({ video, isActive,onPlaybackStart, }: VideoCardProps) {
   const avatarUrl = video.creator.avatar_url
     ? resolveVideoUrl(video.creator.avatar_url)
     : null;
 
   return (
     <View style={styles.card}>
-      <VideoPlayer uri={resolveVideoUrl(video.video_url)} />
+      <VideoPlayer uri={resolveVideoUrl(video.video_url)} isActive={isActive} onPlaybackStart={() => onPlaybackStart(video.id)}/>
 
       <View style={styles.details}>
         <ThemedText
@@ -92,3 +94,5 @@ export default function VideoCard({ video }: VideoCardProps) {
     </View>
   );
 }
+
+export default memo(VideoCard);
