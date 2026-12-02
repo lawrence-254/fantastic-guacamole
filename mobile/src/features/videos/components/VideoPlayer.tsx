@@ -1,8 +1,7 @@
 
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useState } from "react";
 import { useVideoPlayer, VideoView } from "expo-video";
-import { StyleSheet, Text, View } from "react-native";
-
+import { Pressable, StyleSheet, Text, View } from "react-native";
 type VideoPlayerProps = {
   uri: string;
   isActive: boolean;
@@ -29,18 +28,20 @@ export default function VideoPlayer({
   instance.loop = false;
   instance.timeUpdateEventInterval = 0.5;
 });
-const wasActive = useRef(isActive);
 const [currentTime, setCurrentTime] = useState(0);
 const [duration, setDuration] = useState(0);
+const [isPlaying, setIsPlaying] = useState(false);
 
   useEffect(() => {
     const subscription = player.addListener(
       "playingChange",
       ({ isPlaying }) => {
-        if (isPlaying) {
-          onPlaybackStart();
-        }
-      },
+  setIsPlaying(isPlaying);
+
+  if (isPlaying) {
+    onPlaybackStart();
+  }
+}
     );
 
     return () => subscription.remove();
@@ -56,14 +57,12 @@ useEffect(() => {
 
   return () => subscription.remove();
 }, [player]);
- useEffect(() => {
-  if (wasActive.current && !isActive) {
+
+useEffect(() => {
+  if (!isActive) {
     player.pause();
   }
-
-  wasActive.current = isActive;
 }, [isActive, player]);
-
   
 return (
   <View style={styles.container}>
@@ -74,7 +73,20 @@ return (
       contentFit="contain"
       allowsPictureInPicture
     />
-
+    <Pressable
+      style={styles.playbackButton}
+      onPress={() => {
+        if (isPlaying) {
+          player.pause();
+        } else {
+          player.play();
+        }
+      }}
+    >
+ <Text style={styles.playbackButtonText}>
+  {isPlaying ? "Ⅱ" : "▶"}
+</Text>
+</Pressable>
     <View style={styles.timeContainer}>
       <Text style={styles.timeText}>
         {formatTime(currentTime)} / {formatTime(duration)}
@@ -110,5 +122,22 @@ timeText: {
   color: "#FFFFFF",
   fontSize: 11,
   fontWeight: "600",
+},
+playbackButton: {
+  position: "absolute",
+  top: "50%",
+  alignSelf: "center",
+  backgroundColor: "rgba(11, 107, 67, 0.9)",
+  width: 64,
+  height: 64,
+  borderRadius: 32,
+  justifyContent: "center",
+  alignItems: "center",
+},
+
+playbackButtonText: {
+  color: "#FFFFFF",
+  fontSize: 26,
+  fontWeight: "700",
 },
 });

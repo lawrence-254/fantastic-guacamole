@@ -30,10 +30,21 @@ export default function VideoFeed({ searchTerm }: VideoFeedProps){
   const [activeVideoId, setActiveVideoId] = useState<number | null>(null);
 
 const viewabilityConfig = useRef({
-  itemVisiblePercentThreshold: 70,
+  viewAreaCoveragePercentThreshold: 70,
 }).current;
  
-onViewing
+const onViewableItemsChanged = useRef(
+  ({ viewableItems }: { viewableItems: Array<{ item: Video; isViewable: boolean }> }) => {
+    const visibleVideo = viewableItems.find(
+      (item) => item.isViewable,
+    );
+
+    setActiveVideoId((currentId) => {
+      const nextId = visibleVideo?.item.id ?? null;
+      return currentId === nextId ? currentId : nextId;
+    });
+  },
+).current;
   const loadVideos = useCallback(async (refresh = false) => {
     if (refresh) {
       setRefreshing(true);
@@ -146,8 +157,8 @@ useFocusEffect(
       <FlatList
         data={videos}
         extraData={activeVideoId}
-  // viewabilityConfig={viewabilityConfig}
-  // onViewableItemsChanged={onViewableItemsChanged}
+        viewabilityConfig={viewabilityConfig}
+        onViewableItemsChanged={onViewableItemsChanged}
         keyExtractor={(item) => String(item.id)}
         renderItem={({ item }) => <VideoCard video={item}  isActive={activeVideoId === item.id} onPlaybackStart={(videoId) => setActiveVideoId(videoId)}/>}
         onEndReached={() => void loadMoreVideos()}

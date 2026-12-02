@@ -91,7 +91,12 @@ export default function PublishVideoForm({
 
   return (
     <View style={styles.container}>
-      <Text style={styles.heading}>Publish a video</Text>
+      <View style={styles.header}>
+  <Text style={styles.heading}>Create a post</Text>
+  <Text style={styles.subtitle}>
+    Share your moments and stories with the RawReel community.
+  </Text>
+</View>
 
       <TextInput
         style={styles.input}
